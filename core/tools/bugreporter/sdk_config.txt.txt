@@ -1,0 +1,53 @@
+--- METADATA START ---
+SOURCE: D:\SteamLibrary\steamapps\common\Counter-Strike Global Offensive\game\core\tools\bugreporter\sdk_config.txt
+SIZE: 374 bytes
+STATUS: Direct/Decompiled
+--- METADATA END ---
+
+"BugReporter"
+
+{
+
+	"Default"
+
+	{
+
+		"version"		"1"
+
+		"owner"			"triage*"
+
+		"severity"		"high"
+
+		"priority"		"none"
+
+		"category"		"---"
+
+		"product"		"VR"
+
+		"component"		"Content"
+
+	}
+
+	
+
+	"CSGO"
+
+	{
+
+		"version"		"5"
+
+		"owner"			"Unassigned"
+
+		"severity"		"A"
+
+		"priority"		"Unprioritized"
+
+		"category"		"---"
+
+		"product"		"CS2"
+
+		"component"		"Unassigned"
+
+	}
+
+}

@@ -1,0 +1,7 @@
+--- METADATA START ---
+SOURCE: D:\SteamLibrary\steamapps\common\Counter-Strike Global Offensive\game\bin\content_built_from_cl.txt
+SIZE: 8 bytes
+STATUS: Direct/Decompiled
+--- METADATA END ---
+
+10536555

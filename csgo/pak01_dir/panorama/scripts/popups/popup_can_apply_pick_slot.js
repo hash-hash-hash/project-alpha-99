@@ -1,0 +1,283 @@
+"use strict";
+/// <reference path="../csgo.d.ts" />
+/// <reference path="../inspect.ts" />
+/// <reference path="../common/iteminfo.ts" />
+/// <reference path="../popups/popup_capability_can_sticker.ts" />
+/// <reference path="../popups/popup_can_apply_header.ts" />
+var CanApplyPickSlot;
+(function (CanApplyPickSlot) {
+    function Init(oSettings) {
+        ShowHideInfoPanel(oSettings.isRemove && oSettings.type === 'keychain', oSettings.infoPanel);
+        if (oSettings.isRemove) {
+            _ShowItemIconsToRemove(oSettings);
+        }
+        else {
+            _AddItemImage(oSettings, oSettings.toolId);
+        }
+        _ShowHideApplyHints(oSettings);
+        _BtnActions(oSettings);
+    }
+    CanApplyPickSlot.Init = Init;
+    function UpdateSelectedRemoveForSticker(slotIndex, oSettings) {
+        const elContainer = oSettings.infoPanel.FindChildInLayoutFile('CanStickerItemIcons');
+        let itemId = '';
+        elContainer.Children().forEach(element => {
+            element.SetHasClass('is_sticker_remove_unselected', element.Data().slot !== slotIndex);
+            element.SetHasClass('is_sticker_remove_selected', element.Data().slot === slotIndex);
+            element.checked = element.Data().slot === slotIndex;
+            if (element.Data().slot === slotIndex) {
+                itemId = element.Data().itemId;
+                element.TriggerClass('popup-can-apply-item-image--anim');
+            }
+        });
+        const elStickerScrapeLevelContainer = oSettings.infoPanel.FindChildInLayoutFile('StickerScrapeLevelContainer');
+        if (elStickerScrapeLevelContainer) {
+            elStickerScrapeLevelContainer.SetHasClass('StickerScrapeLevelContainerHidden', itemId ? false : true);
+            const elStickerScrapeLevelSlider = elStickerScrapeLevelContainer.FindChildInLayoutFile('StickerScrapeLevelSlider');
+            if (elStickerScrapeLevelSlider && itemId) {
+                let valWear = InventoryAPI.GetItemAttributeValue(itemId, "sticker slot " + slotIndex + " wear");
+                if (!valWear)
+                    valWear = 0.0;
+                valWear = Math.ceil(valWear * 100.0);
+                elStickerScrapeLevelSlider.default = valWear;
+                elStickerScrapeLevelSlider.SetValueNoEvents(valWear);
+                if (oSettings.asyncBarPanel) {
+                    const elGreenButton = oSettings.asyncBarPanel.FindChildInLayoutFile('AsyncItemWorkAcceptConfirm');
+                    if (elGreenButton)
+                        elGreenButton.SetHasClass('AsyncItemWorkAcceptConfirmDisabled', true);
+                    InventoryAPI.HighlightStickerBySlot(slotIndex);
+                    CapabilityCanSticker.SetStickerScrapeLevel(0, oSettings.contextPanel);
+                }
+            }
+        }
+    }
+    CanApplyPickSlot.UpdateSelectedRemoveForSticker = UpdateSelectedRemoveForSticker;
+    function _ShowHideApplyHints(oSettings) {
+        oSettings.infoPanel.FindChildInLayoutFile('popup-capability-keychain-hints').SetHasClass('show-keychain-apply-hints', !oSettings.isRemove && oSettings.type === "keychain");
+        oSettings.infoPanel.FindChildInLayoutFile('popup-capability-sticker-hints').SetHasClass('show-sticker-apply-hints', !oSettings.isRemove && oSettings.type === "sticker");
+        oSettings.infoPanel.FindChildInLayoutFile('popup-capability-sticker-remove-hint').SetHasClass('show-sticker-remove-hints', oSettings.isRemove && oSettings.type === "sticker");
+    }
+    function ShowHideInfoPanel(bHide, elInfoPanel) {
+        elInfoPanel.SetHasClass('hidden', bHide);
+    }
+    CanApplyPickSlot.ShowHideInfoPanel = ShowHideInfoPanel;
+    function IsContinueEnabled(elInfoPanel) {
+        if (elInfoPanel.FindChildInLayoutFile('CanApplyContinue')) {
+            return elInfoPanel.FindChildInLayoutFile('CanApplyContinue').enabled;
+        }
+        return false;
+    }
+    CanApplyPickSlot.IsContinueEnabled = IsContinueEnabled;
+    function _ShowItemIconsToRemove(oSettings) {
+        const slotCount = InventoryAPI.GetItemStickerSlotCount(oSettings.itemId);
+        const elContainer = oSettings.infoPanel.FindChildInLayoutFile('CanStickerItemIcons');
+        elContainer.RemoveAndDeleteChildren();
+        for (let i = 0; i < slotCount; i++) {
+            const imagePath = InventoryAPI.GetItemStickerImageBySlot(oSettings.itemId, i);
+            if (imagePath) {
+                const elPatch = $.CreatePanel('RadioButton', elContainer, imagePath, { group: "remove-btns" });
+                elPatch.Data().slot = i;
+                elPatch.Data().itemId = oSettings.itemId;
+                elPatch.BLoadLayoutSnippet('RemoveBtn');
+                const elImage = elPatch.FindChildInLayoutFile('RemoveImage');
+                elImage.SetImage('file://{images}' + imagePath + '.png');
+                elPatch.SetPanelEvent('onactivate', () => oSettings.funcOnSelectForRemove(i, oSettings));
+            }
+        }
+    }
+    function _AddItemImage(oSettings, itemid) {
+        const elContainer = oSettings.infoPanel.FindChildInLayoutFile('CanStickerItemIcons');
+        let aItems;
+        aItems = itemid.split(',');
+        for (let itemId of aItems) {
+            const elImage = elContainer.FindChildInLayoutFile(itemId);
+            if (!elImage) {
+                const elImage = $.CreatePanel('ItemImage', elContainer, itemId);
+                elImage.itemid = itemId;
+                elImage.AddClass('popup-can-apply-item-image');
+            }
+        }
+    }
+    function _BtnActions(oSettings) {
+        const slotsCount = oSettings.isRemove ? InventoryAPI.GetItemStickerSlotCount(oSettings.itemId) : CanApplySlotInfo.GetEmptySlotList().length;
+        const elContinueBtn = oSettings.infoPanel.FindChildInLayoutFile('CanApplyContinue');
+        const elNextSlotBtn = oSettings.infoPanel.FindChildInLayoutFile('CanApplyNextPos');
+        const elCancelBtn = oSettings.infoPanel.FindChildInLayoutFile('CanApplyCancel');
+        const worktype = InspectShared.GetPopupSetting('work_type', oSettings.contextPanel);
+        if (elContinueBtn)
+            elContinueBtn.SetHasClass('hidden', oSettings.isRemove || InspectShared.GetPopupSetting('is_workshop_preview', oSettings.contextPanel));
+        if (elNextSlotBtn) {
+            elNextSlotBtn.enabled = !(oSettings.isRemove);
+            elNextSlotBtn.SetHasClass('hidden', oSettings.isRemove);
+        }
+        if (elCancelBtn) {
+            elCancelBtn.SetHasClass('hidden', true);
+            elCancelBtn.SetPanelEvent('onactivate', () => _OnCancel(elContinueBtn, elCancelBtn, elNextSlotBtn, oSettings));
+        }
+        const elStickerScrapeLevelContainer = oSettings.infoPanel.FindChildInLayoutFile('StickerScrapeLevelContainer');
+        if (elStickerScrapeLevelContainer) {
+            elStickerScrapeLevelContainer.visible = worktype === 'can_sticker' || worktype === 'remove_sticker';
+            if (worktype === 'remove_sticker')
+                elStickerScrapeLevelContainer.AddClass('StickerScrapeLevelContainerHidden');
+            const elStickerScrapeLevelSlider = elStickerScrapeLevelContainer.FindChildInLayoutFile('StickerScrapeLevelSlider');
+            if (elStickerScrapeLevelSlider) {
+                elStickerScrapeLevelSlider.min = 0;
+                elStickerScrapeLevelSlider.increment = 1;
+                elStickerScrapeLevelSlider.max = 100;
+                elStickerScrapeLevelSlider.default = 0;
+                elStickerScrapeLevelSlider.SetValueNoEvents(0);
+                const contextPanel = $.GetContextPanel();
+                CapabilityCanSticker.SetStickerScrapeLevel(0, contextPanel);
+                elStickerScrapeLevelSlider.SetPanelEvent('onvaluechanged', () => {
+                    {
+                        const elStickerScrapeLevelSlider = oSettings.infoPanel.FindChildInLayoutFile('StickerScrapeLevelSlider');
+                        if (elStickerScrapeLevelSlider) {
+                            const newvalue = elStickerScrapeLevelSlider.value;
+                            if (worktype === 'can_sticker') {
+                                $.DispatchEvent('CSGOPlaySoundEffect', 'UI.StickerScratch', 'MOUSE');
+                                CapabilityCanSticker.SetStickerScrapeLevel(newvalue, contextPanel);
+                            }
+                            else if (worktype === 'remove_sticker') {
+                                let bCanScrapeStickerToTargetWear = false;
+                                if (oSettings.asyncBarPanel) {
+                                    const elGreenButton = oSettings.asyncBarPanel.FindChildInLayoutFile('AsyncItemWorkAcceptConfirm');
+                                    if (elGreenButton) {
+                                        bCanScrapeStickerToTargetWear = (newvalue > elStickerScrapeLevelSlider.default);
+                                        elGreenButton.SetHasClass('AsyncItemWorkAcceptConfirmDisabled', !bCanScrapeStickerToTargetWear);
+                                        if (bCanScrapeStickerToTargetWear) {
+                                            $.DispatchEvent('CSGOPlaySoundEffect', 'UI.StickerScratch', 'MOUSE');
+                                            CapabilityCanSticker.SetStickerScrapeLevel(newvalue, contextPanel);
+                                        }
+                                    }
+                                }
+                                if (!bCanScrapeStickerToTargetWear) {
+                                    elStickerScrapeLevelSlider.SetValueNoEvents(elStickerScrapeLevelSlider.default);
+                                    CapabilityCanSticker.SetStickerScrapeLevel(0, contextPanel);
+                                }
+                            }
+                        }
+                    }
+                    ;
+                });
+            }
+        }
+        if (oSettings.isRemove) {
+            return;
+        }
+        if (slotsCount >= 1 || worktype === 'can_keychain') {
+            if (elContinueBtn)
+                elContinueBtn.SetPanelEvent('onactivate', () => _OnContinue(elContinueBtn, elCancelBtn, elNextSlotBtn, oSettings));
+            if (elNextSlotBtn)
+                elNextSlotBtn.SetPanelEvent('onactivate', () => _NextSlot(elContinueBtn, oSettings));
+        }
+        if (oSettings.type === 'sticker' || oSettings.type === 'keychain') {
+            elContinueBtn.enabled = false;
+            $.Schedule(3.0, () => elContinueBtn.enabled = true);
+        }
+    }
+    function DisableBtns(elPanel) {
+        elPanel.FindChildInLayoutFile('CanApplyContinue').enabled = false;
+        ;
+        elPanel.FindChildInLayoutFile('CanApplyNextPos').enabled = false;
+        elPanel.FindChildInLayoutFile('CanApplyCancel').enabled = false;
+    }
+    CanApplyPickSlot.DisableBtns = DisableBtns;
+    function _OnContinue(elContinueBtn, elCancelBtn, elNextSlotBtn, oSettings) {
+        oSettings.funcOnConfirm(oSettings);
+        const elItemToApply = oSettings.infoPanel.FindChildInLayoutFile('CanStickerItemIcons').Children()[0];
+        elItemToApply.ToggleClass('popup-can-apply-item-image--anim');
+        elCancelBtn.SetHasClass('hidden', false);
+        elNextSlotBtn.SetHasClass('hidden', true);
+        elContinueBtn.enabled = false;
+        InspectAsyncActionBar.ZoomCamera(true, oSettings.contextPanel.FindChildInLayoutFile('PopUpInspectAsyncBar'));
+        const elStickerScrapeLevelContainer = oSettings.infoPanel.FindChildInLayoutFile('StickerScrapeLevelContainer');
+        if (elStickerScrapeLevelContainer) {
+            elStickerScrapeLevelContainer.enabled = false;
+        }
+    }
+    function _OnCancel(elContinueBtn, elCancelBtn, elNextSlotBtn, oSettings) {
+        oSettings.funcOnCancel(oSettings);
+        elContinueBtn.enabled = true;
+        elNextSlotBtn.enabled = true;
+        elNextSlotBtn.SetHasClass('hidden', false);
+        elCancelBtn.SetHasClass('hidden', true);
+        const elStickerScrapeLevelContainer = oSettings.infoPanel.FindChildInLayoutFile('StickerScrapeLevelContainer');
+        if (elStickerScrapeLevelContainer) {
+            elStickerScrapeLevelContainer.enabled = true;
+        }
+    }
+    function _NextSlot(elContinueBtn, oSettings) {
+        const delayTime = (oSettings.type === 'sticker' || oSettings.type === 'keychain') ? 0 : 1;
+        CanApplySlotInfo.IncrementIndex();
+        oSettings.funcOnNext(oSettings.toolId, CanApplySlotInfo.GetSelectedEmptySlot(), oSettings);
+        const elNextSlotBtn = oSettings.infoPanel.FindChildInLayoutFile('CanApplyNextPos');
+        elNextSlotBtn.enabled = false;
+        $.Schedule(delayTime, () => {
+            if (elNextSlotBtn && elNextSlotBtn.IsValid()) {
+                elNextSlotBtn.enabled = true;
+            }
+        });
+        elContinueBtn.enabled = true;
+    }
+    function SelectFirstRemoveItem() {
+        const elContainer = $.GetContextPanel().FindChildInLayoutFile('PopUpCanApplyPickSlot').FindChildInLayoutFile('CanStickerItemIcons');
+        if (elContainer.Children()[0] !== undefined && elContainer.Children()[0].IsValid()) {
+            $.DispatchEvent("Activated", elContainer.Children()[0], "mouse");
+        }
+    }
+    CanApplyPickSlot.SelectFirstRemoveItem = SelectFirstRemoveItem;
+})(CanApplyPickSlot || (CanApplyPickSlot = {}));
+var CanApplySlotInfo;
+(function (CanApplySlotInfo) {
+    let m_emptySlotList = [];
+    let m_slotIndex = 0;
+    function ResetSlotIndex() {
+        m_slotIndex = 0;
+        m_emptySlotList = [];
+    }
+    CanApplySlotInfo.ResetSlotIndex = ResetSlotIndex;
+    function UpdateEmptySlotList(itemId) {
+        m_emptySlotList = _GetEmptySlots(_GetSlotInfo(itemId));
+    }
+    CanApplySlotInfo.UpdateEmptySlotList = UpdateEmptySlotList;
+    function _GetSlotInfo(itemId) {
+        let aSlotInfoList = [];
+        let slotsCount = InventoryAPI.GetItemStickerSlotCount(itemId);
+        for (let i = 0; i < slotsCount; i++) {
+            let ImagePath = InventoryAPI.GetItemStickerImageBySlot(itemId, i);
+            if (!ImagePath)
+                ImagePath = 'empty';
+            aSlotInfoList.push({ index: i, path: ImagePath });
+        }
+        return aSlotInfoList;
+    }
+    function _GetEmptySlots(slotInfoList) {
+        return slotInfoList.filter(slot => slot.path === 'empty');
+    }
+    function GetSelectedEmptySlot() {
+        const emptySlotCount = m_emptySlotList.length;
+        if (emptySlotCount === 0) {
+            return 0;
+        }
+        const activeIndex = (m_slotIndex % emptySlotCount);
+        return m_emptySlotList[activeIndex].index;
+    }
+    CanApplySlotInfo.GetSelectedEmptySlot = GetSelectedEmptySlot;
+    function GetSelectedRemoveSlot() {
+        const elContainer = $.GetContextPanel().FindChildInLayoutFile('PopUpCanApplyPickSlot').FindChildInLayoutFile('CanStickerItemIcons');
+        if (elContainer.IsValid() && elContainer.Children().length > 0) {
+            const aSelected = elContainer.Children().filter(entry => (entry.checked === true));
+            return aSelected.length > 0 ? aSelected[0].Data().slot : 0;
+        }
+    }
+    CanApplySlotInfo.GetSelectedRemoveSlot = GetSelectedRemoveSlot;
+    function IncrementIndex() {
+        m_slotIndex++;
+    }
+    CanApplySlotInfo.IncrementIndex = IncrementIndex;
+    function GetEmptySlotList() {
+        return m_emptySlotList;
+    }
+    CanApplySlotInfo.GetEmptySlotList = GetEmptySlotList;
+})(CanApplySlotInfo || (CanApplySlotInfo = {}));
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoicG9wdXBfY2FuX2FwcGx5X3BpY2tfc2xvdC5qcyIsInNvdXJjZVJvb3QiOiIiLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uLy4uL2NvbnRlbnQvY3Nnby9wYW5vcmFtYS9zY3JpcHRzL3BvcHVwcy9wb3B1cF9jYW5fYXBwbHlfcGlja19zbG90LnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7QUFBQSxxQ0FBcUM7QUFDckMsc0NBQXNDO0FBQ3RDLDhDQUE4QztBQUM5QyxrRUFBa0U7QUFDbEUsNERBQTREO0FBRTVELElBQVUsZ0JBQWdCLENBaVR6QjtBQWpURCxXQUFVLGdCQUFnQjtJQUV6QixTQUFnQixJQUFJLENBQUcsU0FBNkI7UUFFbkQsaUJBQWlCLENBQUUsU0FBUyxDQUFDLFFBQVEsSUFBSSxTQUFTLENBQUMsSUFBSSxLQUFLLFVBQVUsRUFBRSxTQUFTLENBQUMsU0FBUyxDQUFFLENBQUM7UUFFOUYsSUFBSyxTQUFTLENBQUMsUUFBUSxFQUN2QjtZQUNDLHNCQUFzQixDQUFFLFNBQVMsQ0FBRSxDQUFDO1NBQ3BDO2FBRUQ7WUFDQyxhQUFhLENBQUUsU0FBUyxFQUFFLFNBQVMsQ0FBQyxNQUFNLENBQUUsQ0FBQztTQUM3QztRQUVELG1CQUFtQixDQUFFLFNBQVMsQ0FBRSxDQUFDO1FBQ2pDLFdBQVcsQ0FBRSxTQUFTLENBQUUsQ0FBQztJQUMxQixDQUFDO0lBZmUscUJBQUksT0FlbkIsQ0FBQTtJQUVELFNBQWdCLDhCQUE4QixDQUFFLFNBQWdCLEVBQUUsU0FBNkI7UUFFOUYsTUFBTSxXQUFXLEdBQUcsU0FBUyxDQUFDLFNBQVMsQ0FBQyxxQkFBcUIsQ0FBRSxxQkFBcUIsQ0FBRSxDQUFDO1FBQ3ZGLElBQUksTUFBTSxHQUFHLEVBQUUsQ0FBQztRQUVoQixXQUFXLENBQUMsUUFBUSxFQUFFLENBQUMsT0FBTyxDQUFDLE9BQU8sQ0FBQyxFQUFFO1lBQ3hDLE9BQU8sQ0FBQyxXQUFXLENBQUUsOEJBQThCLEVBQUUsT0FBTyxDQUFDLElBQUksRUFBRSxDQUFDLElBQUksS0FBSyxTQUFTLENBQUUsQ0FBQztZQUN6RixPQUFPLENBQUMsV0FBVyxDQUFFLDRCQUE0QixFQUFFLE9BQU8sQ0FBQyxJQUFJLEVBQUUsQ0FBQyxJQUFJLEtBQUssU0FBUyxDQUFFLENBQUM7WUFDdkYsT0FBTyxDQUFDLE9BQU8sR0FBRyxPQUFPLENBQUMsSUFBSSxFQUFFLENBQUMsSUFBSSxLQUFLLFNBQVMsQ0FBQztZQUNwRCxJQUFJLE9BQU8sQ0FBQyxJQUFJLEVBQUUsQ0FBQyxJQUFJLEtBQUssU0FBUyxFQUNyQztnQkFDQyxNQUFNLEdBQUcsT0FBTyxDQUFDLElBQUksRUFBRSxDQUFDLE1BQU0sQ0FBQztnQkFDL0IsT0FBTyxDQUFDLFlBQVksQ0FBRSxrQ0FBa0MsQ0FBRSxDQUFDO2FBQzNEO1FBQ0YsQ0FBQyxDQUFDLENBQUM7UUFFSCxNQUFNLDZCQUE2QixHQUFHLFNBQVMsQ0FBQyxTQUFTLENBQUMscUJBQXFCLENBQUUsNkJBQTZCLENBQUUsQ0FBQztRQUNqSCxJQUFLLDZCQUE2QixFQUNsQztZQUNDLDZCQUE2QixDQUFDLFdBQVcsQ0FBRSxtQ0FBbUMsRUFBRSxNQUFNLENBQUMsQ0FBQyxDQUFDLEtBQUssQ0FBQyxDQUFDLENBQUMsSUFBSSxDQUFFLENBQUM7WUFDeEcsTUFBTSwwQkFBMEIsR0FBRyw2QkFBNkIsQ0FBQyxxQkFBcUIsQ0FBRSwwQkFBMEIsQ0FBYyxDQUFDO1lBQ2pJLElBQUssMEJBQTBCLElBQUksTUFBTSxFQUN6QztnQkFDQyxJQUFJLE9BQU8sR0FBRyxZQUFZLENBQUMscUJBQXFCLENBQUUsTUFBTSxFQUFFLGVBQWUsR0FBRyxTQUFTLEdBQUcsT0FBTyxDQUFZLENBQUM7Z0JBQzVHLElBQUssQ0FBQyxPQUFPO29CQUNaLE9BQU8sR0FBRyxHQUFHLENBQUM7Z0JBQ2YsT0FBTyxHQUFHLElBQUksQ0FBQyxJQUFJLENBQUUsT0FBTyxHQUFHLEtBQUssQ0FBRSxDQUFDO2dCQUV2QywwQkFBMEIsQ0FBQyxPQUFPLEdBQUcsT0FBTyxDQUFDO2dCQUM3QywwQkFBMEIsQ0FBQyxnQkFBZ0IsQ0FBRSxPQUFPLENBQUUsQ0FBQztnQkFFdkQsSUFBSyxTQUFTLENBQUMsYUFBYSxFQUM1QjtvQkFDQyxNQUFNLGFBQWEsR0FBRyxTQUFTLENBQUMsYUFBYSxDQUFDLHFCQUFxQixDQUFFLDRCQUE0QixDQUFFLENBQUM7b0JBQ3BHLElBQUssYUFBYTt3QkFDakIsYUFBYSxDQUFDLFdBQVcsQ0FBRSxvQ0FBb0MsRUFBRSxJQUFJLENBQUUsQ0FBQztvQkFFekUsWUFBWSxDQUFDLHNCQUFzQixDQUFFLFNBQVMsQ0FBRSxDQUFDO29CQUNqRCxvQkFBb0IsQ0FBQyxxQkFBcUIsQ0FBRSxDQUFDLEVBQUUsU0FBUyxDQUFDLFlBQVksQ0FBQyxDQUFDO2lCQUN2RTthQUNEO1NBQ0Q7SUFDRixDQUFDO0lBMUNlLCtDQUE4QixpQ0EwQzdDLENBQUE7SUFFRCxTQUFTLG1CQUFtQixDQUFHLFNBQTZCO1FBRzNELFNBQVMsQ0FBQyxTQUFTLENBQUMscUJBQXFCLENBQUUsaUNBQWlDLENBQUMsQ0FBQyxXQUFXLENBQUUsMkJBQTJCLEVBQUcsQ0FBQyxTQUFTLENBQUMsUUFBUSxJQUFJLFNBQVMsQ0FBQyxJQUFJLEtBQUssVUFBVSxDQUFFLENBQUM7UUFDaEwsU0FBUyxDQUFDLFNBQVMsQ0FBQyxxQkFBcUIsQ0FBRSxnQ0FBZ0MsQ0FBQyxDQUFDLFdBQVcsQ0FBRSwwQkFBMEIsRUFBRyxDQUFDLFNBQVMsQ0FBQyxRQUFRLElBQUksU0FBUyxDQUFDLElBQUksS0FBSyxTQUFTLENBQUUsQ0FBQztRQUM3SyxTQUFTLENBQUMsU0FBUyxDQUFDLHFCQUFxQixDQUFFLHNDQUFzQyxDQUFDLENBQUMsV0FBVyxDQUFFLDJCQUEyQixFQUFHLFNBQVMsQ0FBQyxRQUFRLElBQUksU0FBUyxDQUFDLElBQUksS0FBSyxTQUFTLENBQUUsQ0FBQztJQUNwTCxDQUFDO0lBRUQsU0FBZ0IsaUJBQWlCLENBQUcsS0FBYSxFQUFFLFdBQW1CO1FBRXJFLFdBQVcsQ0FBQyxXQUFXLENBQUUsUUFBUSxFQUFFLEtBQUssQ0FBRSxDQUFDO0lBQzVDLENBQUM7SUFIZSxrQ0FBaUIsb0JBR2hDLENBQUE7SUFFRCxTQUFnQixpQkFBaUIsQ0FBRSxXQUFtQjtRQUVyRCxJQUFJLFdBQVcsQ0FBQyxxQkFBcUIsQ0FBRSxrQkFBa0IsQ0FBRSxFQUMzRDtZQUNDLE9BQU8sV0FBVyxDQUFDLHFCQUFxQixDQUFFLGtCQUFrQixDQUFFLENBQUMsT0FBTyxDQUFDO1NBQ3ZFO1FBRUQsT0FBTyxLQUFLLENBQUM7SUFDZCxDQUFDO0lBUmUsa0NBQWlCLG9CQVFoQyxDQUFBO0lBRUQsU0FBUyxzQkFBc0IsQ0FBRyxTQUE2QjtRQUU5RCxNQUFNLFNBQVMsR0FBRyxZQUFZLENBQUMsdUJBQXVCLENBQUUsU0FBUyxDQUFDLE1BQU0sQ0FBRSxDQUFDO1FBQzNFLE1BQU0sV0FBVyxHQUFHLFNBQVMsQ0FBQyxTQUFTLENBQUMscUJBQXFCLENBQUUscUJBQXFCLENBQUUsQ0FBQztRQUN2RixXQUFXLENBQUMsdUJBQXVCLEVBQUUsQ0FBQztRQUV0QyxLQUFNLElBQUksQ0FBQyxHQUFHLENBQUMsRUFBRSxDQUFDLEdBQUcsU0FBUyxFQUFFLENBQUMsRUFBRSxFQUNuQztZQUNDLE1BQU0sU0FBUyxHQUFHLFlBQVksQ0FBQyx5QkFBeUIsQ0FBRSxTQUFTLENBQUMsTUFBTSxFQUFFLENBQUMsQ0FBRSxDQUFDO1lBQ2hGLElBQUssU0FBUyxFQUNkO2dCQUNDLE1BQU0sT0FBTyxHQUFHLENBQUMsQ0FBQyxXQUFXLENBQUUsYUFBYSxFQUFFLFdBQVcsRUFBRSxTQUFTLEVBQUUsRUFBRSxLQUFLLEVBQUUsYUFBYSxFQUFDLENBQW1CLENBQUM7Z0JBQ2pILE9BQU8sQ0FBQyxJQUFJLEVBQUUsQ0FBQyxJQUFJLEdBQUcsQ0FBVyxDQUFDO2dCQUNsQyxPQUFPLENBQUMsSUFBSSxFQUFFLENBQUMsTUFBTSxHQUFHLFNBQVMsQ0FBQyxNQUFnQixDQUFDO2dCQUNuRCxPQUFPLENBQUMsa0JBQWtCLENBQUUsV0FBVyxDQUFFLENBQUM7Z0JBRTFDLE1BQU0sT0FBTyxHQUFHLE9BQU8sQ0FBQyxxQkFBcUIsQ0FBRSxhQUFhLENBQWEsQ0FBQztnQkFDMUUsT0FBTyxDQUFDLFFBQVEsQ0FBRSxpQkFBaUIsR0FBRyxTQUFTLEdBQUcsTUFBTSxDQUFFLENBQUM7Z0JBQzNELE9BQU8sQ0FBQyxhQUFhLENBQUUsWUFBWSxFQUFFLEdBQUcsRUFBRSxDQUFDLFNBQVMsQ0FBQyxxQkFBcUIsQ0FBRSxDQUFDLEVBQUUsU0FBUyxDQUFFLENBQUUsQ0FBQzthQUU3RjtTQUNEO0lBQ0YsQ0FBQztJQUVELFNBQVMsYUFBYSxDQUFHLFNBQTZCLEVBQUUsTUFBYztRQUVyRSxNQUFNLFdBQVcsR0FBRyxTQUFTLENBQUMsU0FBUyxDQUFDLHFCQUFxQixDQUFFLHFCQUFxQixDQUFFLENBQUM7UUFDdkYsSUFBSSxNQUFnQixDQUFDO1FBQ3JCLE1BQU0sR0FBRyxNQUFNLENBQUMsS0FBSyxDQUFFLEdBQUcsQ0FBRSxDQUFDO1FBQzdCLEtBQU0sSUFBSSxNQUFNLElBQUksTUFBTSxFQUMxQjtZQUNDLE1BQU0sT0FBTyxHQUFHLFdBQVcsQ0FBQyxxQkFBcUIsQ0FBRSxNQUFNLENBQUUsQ0FBQztZQUM1RCxJQUFJLENBQUMsT0FBTyxFQUNaO2dCQUNDLE1BQU0sT0FBTyxHQUFHLENBQUMsQ0FBQyxXQUFXLENBQUUsV0FBVyxFQUFFLFdBQVcsRUFBRSxNQUFNLENBQWlCLENBQUM7Z0JBQ2pGLE9BQU8sQ0FBQyxNQUFNLEdBQUcsTUFBTSxDQUFDO2dCQUN4QixPQUFPLENBQUMsUUFBUSxDQUFFLDRCQUE0QixDQUFFLENBQUM7YUFDakQ7U0FDRDtJQUNGLENBQUM7SUFFRCxTQUFTLFdBQVcsQ0FBRyxTQUE2QjtRQUVuRCxNQUFNLFVBQVUsR0FBRyxTQUFTLENBQUMsUUFBUSxDQUFDLENBQUMsQ0FBQyxZQUFZLENBQUMsdUJBQXVCLENBQUUsU0FBUyxDQUFDLE1BQU0sQ0FBRSxDQUFDLENBQUMsQ0FBQyxnQkFBZ0IsQ0FBQyxnQkFBZ0IsRUFBRSxDQUFDLE1BQU0sQ0FBQztRQUU5SSxNQUFNLGFBQWEsR0FBRyxTQUFTLENBQUMsU0FBUyxDQUFDLHFCQUFxQixDQUFFLGtCQUFrQixDQUFrQixDQUFDO1FBQ3RHLE1BQU0sYUFBYSxHQUFHLFNBQVMsQ0FBQyxTQUFTLENBQUMscUJBQXFCLENBQUUsaUJBQWlCLENBQWtCLENBQUM7UUFDckcsTUFBTSxXQUFXLEdBQUcsU0FBUyxDQUFDLFNBQVMsQ0FBQyxxQkFBcUIsQ0FBRSxnQkFBZ0IsQ0FBa0IsQ0FBQztRQUNsRyxNQUFNLFFBQVEsR0FBRyxhQUFhLENBQUMsZUFBZSxDQUFFLFdBQVcsRUFBRSxTQUFTLENBQUMsWUFBWSxDQUFFLENBQUM7UUFFdEYsSUFBSyxhQUFhO1lBQ2pCLGFBQWEsQ0FBQyxXQUFXLENBQUUsUUFBUSxFQUFFLFNBQVMsQ0FBQyxRQUFRLElBQUksYUFBYSxDQUFDLGVBQWUsQ0FBRSxxQkFBcUIsRUFBRSxTQUFTLENBQUMsWUFBWSxDQUFhLENBQUUsQ0FBQztRQUV4SixJQUFLLGFBQWEsRUFDbEI7WUFDQyxhQUFhLENBQUMsT0FBTyxHQUFHLENBQUMsQ0FBRSxTQUFTLENBQUMsUUFBUSxDQUFFLENBQUM7WUFDaEQsYUFBYSxDQUFDLFdBQVcsQ0FBRSxRQUFRLEVBQUUsU0FBUyxDQUFDLFFBQVEsQ0FBRSxDQUFDO1NBQzFEO1FBRUQsSUFBSSxXQUFXLEVBQ2Y7WUFDQyxXQUFXLENBQUMsV0FBVyxDQUFFLFFBQVEsRUFBRSxJQUFJLENBQUUsQ0FBQztZQUMxQyxXQUFXLENBQUMsYUFBYSxDQUFFLFlBQVksRUFBRSxHQUFHLEVBQUUsQ0FBQyxTQUFTLENBQUUsYUFBYSxFQUFFLFdBQVcsRUFBRSxhQUFhLEVBQUUsU0FBUyxDQUFFLENBQUUsQ0FBQztTQUNuSDtRQUVELE1BQU0sNkJBQTZCLEdBQUcsU0FBUyxDQUFDLFNBQVMsQ0FBQyxxQkFBcUIsQ0FBRSw2QkFBNkIsQ0FBRSxDQUFDO1FBQ2pILElBQUssNkJBQTZCLEVBQ2xDO1lBQ0MsNkJBQTZCLENBQUMsT0FBTyxHQUFHLFFBQVEsS0FBSyxhQUFhLElBQUksUUFBUSxLQUFLLGdCQUFnQixDQUFDO1lBQ3BHLElBQUssUUFBUSxLQUFLLGdCQUFnQjtnQkFDakMsNkJBQTZCLENBQUMsUUFBUSxDQUFFLG1DQUFtQyxDQUFFLENBQUM7WUFFL0UsTUFBTSwwQkFBMEIsR0FBRyw2QkFBNkIsQ0FBQyxxQkFBcUIsQ0FBRSwwQkFBMEIsQ0FBYyxDQUFDO1lBQ2pJLElBQUssMEJBQTBCLEVBQy9CO2dCQUNDLDBCQUEwQixDQUFDLEdBQUcsR0FBRyxDQUFDLENBQUM7Z0JBQ25DLDBCQUEwQixDQUFDLFNBQVMsR0FBRyxDQUFDLENBQUM7Z0JBQ3pDLDBCQUEwQixDQUFDLEdBQUcsR0FBRyxHQUFHLENBQUM7Z0JBQ3JDLDBCQUEwQixDQUFDLE9BQU8sR0FBRyxDQUFDLENBQUM7Z0JBQ3ZDLDBCQUEwQixDQUFDLGdCQUFnQixDQUFFLENBQUMsQ0FBRSxDQUFDO2dCQUVqRCxNQUFNLFlBQVksR0FBRyxDQUFDLENBQUMsZUFBZSxFQUFFLENBQUM7Z0JBQ3pDLG9CQUFvQixDQUFDLHFCQUFxQixDQUFFLENBQUMsRUFBRSxZQUFZLENBQUUsQ0FBQztnQkFFOUQsMEJBQTBCLENBQUMsYUFBYSxDQUFFLGdCQUFnQixFQUFFLEdBQUUsRUFBRTtvQkFDL0Q7d0JBQ0MsTUFBTSwwQkFBMEIsR0FBRyxTQUFTLENBQUMsU0FBUyxDQUFDLHFCQUFxQixDQUFFLDBCQUEwQixDQUFjLENBQUM7d0JBQ3ZILElBQUssMEJBQTBCLEVBQy9COzRCQUNDLE1BQU0sUUFBUSxHQUFHLDBCQUEwQixDQUFDLEtBQUssQ0FBQzs0QkFHbEQsSUFBSyxRQUFRLEtBQUssYUFBYSxFQUMvQjtnQ0FDQyxDQUFDLENBQUMsYUFBYSxDQUFFLHFCQUFxQixFQUFFLG1CQUFtQixFQUFFLE9BQU8sQ0FBRSxDQUFDO2dDQUN2RSxvQkFBb0IsQ0FBQyxxQkFBcUIsQ0FBRSxRQUFRLEVBQUUsWUFBWSxDQUFFLENBQUM7NkJBQ3JFO2lDQUNJLElBQUssUUFBUSxLQUFLLGdCQUFnQixFQUN2QztnQ0FDQyxJQUFJLDZCQUE2QixHQUFHLEtBQUssQ0FBQztnQ0FDMUMsSUFBSyxTQUFTLENBQUMsYUFBYSxFQUM1QjtvQ0FDQyxNQUFNLGFBQWEsR0FBRyxTQUFTLENBQUMsYUFBYSxDQUFDLHFCQUFxQixDQUFFLDRCQUE0QixDQUFFLENBQUM7b0NBQ3BHLElBQUssYUFBYSxFQUNsQjt3Q0FDQyw2QkFBNkIsR0FBRyxDQUFFLFFBQVEsR0FBRywwQkFBMEIsQ0FBQyxPQUFPLENBQUUsQ0FBQzt3Q0FDbEYsYUFBYSxDQUFDLFdBQVcsQ0FBRSxvQ0FBb0MsRUFBRSxDQUFDLDZCQUE2QixDQUFFLENBQUM7d0NBQ2xHLElBQUssNkJBQTZCLEVBQ2xDOzRDQUNDLENBQUMsQ0FBQyxhQUFhLENBQUUscUJBQXFCLEVBQUUsbUJBQW1CLEVBQUUsT0FBTyxDQUFFLENBQUM7NENBQ3ZFLG9CQUFvQixDQUFDLHFCQUFxQixDQUFFLFFBQVEsRUFBRSxZQUFZLENBQUUsQ0FBQzt5Q0FDckU7cUNBQ0Q7aUNBQ0Q7Z0NBRUQsSUFBSyxDQUFDLDZCQUE2QixFQUNuQztvQ0FDQywwQkFBMEIsQ0FBQyxnQkFBZ0IsQ0FBRSwwQkFBMEIsQ0FBQyxPQUFPLENBQUUsQ0FBQztvQ0FDbEYsb0JBQW9CLENBQUMscUJBQXFCLENBQUUsQ0FBQyxFQUFFLFlBQVksQ0FBRSxDQUFDO2lDQUM5RDs2QkFDRDt5QkFDRDtxQkFDRDtvQkFBQSxDQUFDO2dCQUNILENBQUMsQ0FBQyxDQUFDO2FBQ0g7U0FDRDtRQUVELElBQUssU0FBUyxDQUFDLFFBQVEsRUFDdkI7WUFDQyxPQUFPO1NBQ1A7UUFFRCxJQUFLLFVBQVUsSUFBSSxDQUFDLElBQUksUUFBUSxLQUFLLGNBQWMsRUFDbkQ7WUFDQyxJQUFLLGFBQWE7Z0JBQ2pCLGFBQWEsQ0FBQyxhQUFhLENBQUUsWUFBWSxFQUFFLEdBQUcsRUFBRSxDQUFDLFdBQVcsQ0FBRSxhQUFhLEVBQUUsV0FBVyxFQUFFLGFBQWEsRUFBRSxTQUFTLENBQUUsQ0FBQyxDQUFDO1lBRXZILElBQUssYUFBYTtnQkFDakIsYUFBYSxDQUFDLGFBQWEsQ0FBRSxZQUFZLEVBQUUsR0FBRyxFQUFFLENBQUMsU0FBUyxDQUFFLGFBQWEsRUFBRSxTQUFTLENBQUUsQ0FBQyxDQUFDO1NBQ3pGO1FBRUQsSUFBSyxTQUFTLENBQUMsSUFBSSxLQUFLLFNBQVMsSUFBSSxTQUFTLENBQUMsSUFBSSxLQUFLLFVBQVUsRUFDbEU7WUFDQyxhQUFhLENBQUMsT0FBTyxHQUFHLEtBQUssQ0FBQztZQUM5QixDQUFDLENBQUMsUUFBUSxDQUFFLEdBQUcsRUFBRSxHQUFFLEVBQUUsQ0FBQyxhQUFhLENBQUMsT0FBTyxHQUFHLElBQUksQ0FBRSxDQUFDO1NBQ3JEO0lBQ0YsQ0FBQztJQUVELFNBQWdCLFdBQVcsQ0FBRyxPQUFnQjtRQUU3QyxPQUFPLENBQUMscUJBQXFCLENBQUUsa0JBQWtCLENBQUUsQ0FBQyxPQUFPLEdBQUcsS0FBSyxDQUFDO1FBQUEsQ0FBQztRQUNyRSxPQUFPLENBQUMscUJBQXFCLENBQUUsaUJBQWlCLENBQUUsQ0FBQyxPQUFPLEdBQUcsS0FBSyxDQUFDO1FBQ25FLE9BQU8sQ0FBQyxxQkFBcUIsQ0FBRSxnQkFBZ0IsQ0FBRSxDQUFDLE9BQU8sR0FBRyxLQUFLLENBQUM7SUFDbkUsQ0FBQztJQUxlLDRCQUFXLGNBSzFCLENBQUE7SUFFRCxTQUFTLFdBQVcsQ0FBRyxhQUEyQixFQUFFLFdBQXlCLEVBQUUsYUFBMkIsRUFBRSxTQUE2QjtRQUV4SSxTQUFTLENBQUMsYUFBYSxDQUFFLFNBQVMsQ0FBRSxDQUFDO1FBRXJDLE1BQU0sYUFBYSxHQUFHLFNBQVMsQ0FBQyxTQUFTLENBQUMscUJBQXFCLENBQUUscUJBQXFCLENBQUUsQ0FBQyxRQUFRLEVBQUUsQ0FBRSxDQUFDLENBQUUsQ0FBQztRQUN6RyxhQUFhLENBQUMsV0FBVyxDQUFFLGtDQUFrQyxDQUFFLENBQUM7UUFFaEUsV0FBVyxDQUFDLFdBQVcsQ0FBRSxRQUFRLEVBQUUsS0FBSyxDQUFFLENBQUM7UUFDM0MsYUFBYSxDQUFDLFdBQVcsQ0FBRSxRQUFRLEVBQUUsSUFBSSxDQUFFLENBQUM7UUFDNUMsYUFBYSxDQUFDLE9BQU8sR0FBRyxLQUFLLENBQUM7UUFDOUIscUJBQXFCLENBQUMsVUFBVSxDQUFFLElBQUksRUFBRSxTQUFTLENBQUMsWUFBWSxDQUFDLHFCQUFxQixDQUFFLHNCQUFzQixDQUFFLENBQUMsQ0FBQztRQUVoSCxNQUFNLDZCQUE2QixHQUFHLFNBQVMsQ0FBQyxTQUFTLENBQUMscUJBQXFCLENBQUUsNkJBQTZCLENBQUUsQ0FBQztRQUNqSCxJQUFLLDZCQUE2QixFQUNsQztZQUNDLDZCQUE2QixDQUFDLE9BQU8sR0FBRyxLQUFLLENBQUM7U0FDOUM7SUFDRixDQUFDO0lBRUQsU0FBUyxTQUFTLENBQUcsYUFBMkIsRUFBRSxXQUF5QixFQUFFLGFBQTJCLEVBQUUsU0FBNkI7UUFFdEksU0FBUyxDQUFDLFlBQVksQ0FBRSxTQUFTLENBQUUsQ0FBQztRQUNwQyxhQUFhLENBQUMsT0FBTyxHQUFHLElBQUksQ0FBQztRQUM3QixhQUFhLENBQUMsT0FBTyxHQUFHLElBQUksQ0FBQztRQUM3QixhQUFhLENBQUMsV0FBVyxDQUFFLFFBQVEsRUFBRSxLQUFLLENBQUUsQ0FBQztRQUM3QyxXQUFXLENBQUMsV0FBVyxDQUFFLFFBQVEsRUFBRSxJQUFJLENBQUUsQ0FBQztRQUUxQyxNQUFNLDZCQUE2QixHQUFHLFNBQVMsQ0FBQyxTQUFTLENBQUMscUJBQXFCLENBQUUsNkJBQTZCLENBQUUsQ0FBQztRQUNqSCxJQUFLLDZCQUE2QixFQUNsQztZQUNDLDZCQUE2QixDQUFDLE9BQU8sR0FBRyxJQUFJLENBQUM7U0FDN0M7SUFDRixDQUFDO0lBRUQsU0FBUyxTQUFTLENBQUcsYUFBMkIsRUFBRSxTQUE2QjtRQUU5RSxNQUFNLFNBQVMsR0FBRyxDQUFFLFNBQVMsQ0FBQyxJQUFJLEtBQUssU0FBUyxJQUFJLFNBQVMsQ0FBQyxJQUFJLEtBQUssVUFBVSxDQUFFLENBQUMsQ0FBQyxDQUFDLENBQUMsQ0FBQyxDQUFDLENBQUMsQ0FBQyxDQUFDO1FBRTVGLGdCQUFnQixDQUFDLGNBQWMsRUFBRSxDQUFDO1FBQ2xDLFNBQVMsQ0FBQyxVQUFVLENBQUUsU0FBUyxDQUFDLE1BQU0sRUFBRSxnQkFBZ0IsQ0FBQyxvQkFBb0IsRUFBRSxFQUFFLFNBQVMsQ0FBRSxDQUFDO1FBRTdGLE1BQU0sYUFBYSxHQUFHLFNBQVMsQ0FBQyxTQUFTLENBQUMscUJBQXFCLENBQUUsaUJBQWlCLENBQUUsQ0FBQztRQUNyRixhQUFhLENBQUMsT0FBTyxHQUFHLEtBQUssQ0FBQztRQUM5QixDQUFDLENBQUMsUUFBUSxDQUFFLFNBQVMsRUFBRSxHQUFFLEVBQUU7WUFFMUIsSUFBSSxhQUFhLElBQUksYUFBYSxDQUFDLE9BQU8sRUFBRSxFQUM1QztnQkFDQyxhQUFhLENBQUMsT0FBTyxHQUFHLElBQUksQ0FBQzthQUM3QjtRQUNGLENBQUMsQ0FBQyxDQUFDO1FBRUgsYUFBYSxDQUFDLE9BQU8sR0FBRyxJQUFJLENBQUM7SUFDOUIsQ0FBQztJQUVELFNBQWdCLHFCQUFxQjtRQUVwQyxNQUFNLFdBQVcsR0FBRyxDQUFDLENBQUMsZUFBZSxFQUFFLENBQUMscUJBQXFCLENBQzVELHVCQUF1QixDQUFFLENBQUMscUJBQXFCLENBQUUscUJBQXFCLENBQUUsQ0FBQztRQUUxRSxJQUFLLFdBQVcsQ0FBQyxRQUFRLEVBQUUsQ0FBRSxDQUFDLENBQUUsS0FBSyxTQUFTLElBQUksV0FBVyxDQUFDLFFBQVEsRUFBRSxDQUFFLENBQUMsQ0FBRSxDQUFDLE9BQU8sRUFBRSxFQUN2RjtZQUNDLENBQUMsQ0FBQyxhQUFhLENBQUUsV0FBVyxFQUFFLFdBQVcsQ0FBQyxRQUFRLEVBQUUsQ0FBRSxDQUFDLENBQUUsRUFBRSxPQUFPLENBQUUsQ0FBQztTQUNyRTtJQUNGLENBQUM7SUFUZSxzQ0FBcUIsd0JBU3BDLENBQUE7QUFDRixDQUFDLEVBalRTLGdCQUFnQixLQUFoQixnQkFBZ0IsUUFpVHpCO0FBS0QsSUFBVSxnQkFBZ0IsQ0ErRXpCO0FBL0VELFdBQVUsZ0JBQWdCO0lBUXpCLElBQUksZUFBZSxHQUFpQixFQUFFLENBQUM7SUFDdkMsSUFBSSxXQUFXLEdBQUcsQ0FBQyxDQUFDO0lBRXBCLFNBQWdCLGNBQWM7UUFFN0IsV0FBVyxHQUFHLENBQUMsQ0FBQztRQUNoQixlQUFlLEdBQUcsRUFBRSxDQUFDO0lBQ3RCLENBQUM7SUFKZSwrQkFBYyxpQkFJN0IsQ0FBQTtJQUVELFNBQWdCLG1CQUFtQixDQUFFLE1BQWE7UUFFakQsZUFBZSxHQUFHLGNBQWMsQ0FBRSxZQUFZLENBQUUsTUFBTSxDQUFFLENBQUUsQ0FBQztJQUM1RCxDQUFDO0lBSGUsb0NBQW1CLHNCQUdsQyxDQUFBO0lBRUQsU0FBUyxZQUFZLENBQUUsTUFBYTtRQUVuQyxJQUFJLGFBQWEsR0FBaUIsRUFBRSxDQUFDO1FBQ3JDLElBQUksVUFBVSxHQUFHLFlBQVksQ0FBQyx1QkFBdUIsQ0FBRSxNQUFNLENBQUUsQ0FBQztRQUVoRSxLQUFNLElBQUksQ0FBQyxHQUFHLENBQUMsRUFBRSxDQUFDLEdBQUcsVUFBVSxFQUFFLENBQUMsRUFBRSxFQUNwQztZQUNDLElBQUksU0FBUyxHQUFHLFlBQVksQ0FBQyx5QkFBeUIsQ0FBRSxNQUFNLEVBQUUsQ0FBQyxDQUFFLENBQUM7WUFDcEUsSUFBSyxDQUFDLFNBQVM7Z0JBQ2QsU0FBUyxHQUFHLE9BQU8sQ0FBQztZQUNyQixhQUFhLENBQUMsSUFBSSxDQUFFLEVBQUUsS0FBSyxFQUFFLENBQUMsRUFBRSxJQUFJLEVBQUUsU0FBUyxFQUFFLENBQUUsQ0FBQztTQUNwRDtRQUVELE9BQU8sYUFBYSxDQUFDO0lBQ3RCLENBQUM7SUFFRCxTQUFTLGNBQWMsQ0FBRSxZQUEyQjtRQUVuRCxPQUFPLFlBQVksQ0FBQyxNQUFNLENBQUUsSUFBSSxDQUFDLEVBQUUsQ0FBQyxJQUFJLENBQUMsSUFBSSxLQUFLLE9BQU8sQ0FBRSxDQUFDO0lBQzdELENBQUM7SUFFRCxTQUFnQixvQkFBb0I7UUFFbkMsTUFBTSxjQUFjLEdBQUcsZUFBZSxDQUFDLE1BQU0sQ0FBQztRQUU5QyxJQUFLLGNBQWMsS0FBSyxDQUFDLEVBQ3pCO1lBQ0MsT0FBTyxDQUFDLENBQUM7U0FDVDtRQUNELE1BQU0sV0FBVyxHQUFHLENBQUUsV0FBVyxHQUFHLGNBQWMsQ0FBRSxDQUFDO1FBR3JELE9BQU8sZUFBZSxDQUFFLFdBQVcsQ0FBRSxDQUFDLEtBQUssQ0FBQztJQUM3QyxDQUFDO0lBWmUscUNBQW9CLHVCQVluQyxDQUFBO0lBRUQsU0FBZ0IscUJBQXFCO1FBRXBDLE1BQU0sV0FBVyxHQUFHLENBQUMsQ0FBQyxlQUFlLEVBQUUsQ0FBQyxxQkFBcUIsQ0FDNUQsdUJBQXVCLENBQUUsQ0FBQyxxQkFBcUIsQ0FBRSxxQkFBcUIsQ0FBRSxDQUFDO1FBRTFFLElBQUssV0FBVyxDQUFDLE9BQU8sRUFBRSxJQUFJLFdBQVcsQ0FBQyxRQUFRLEVBQUUsQ0FBQyxNQUFNLEdBQUcsQ0FBQyxFQUMvRDtZQUNDLE1BQU0sU0FBUyxHQUFHLFdBQVcsQ0FBQyxRQUFRLEVBQUUsQ0FBQyxNQUFNLENBQUUsS0FBSyxDQUFDLEVBQUUsQ0FBQyxDQUFFLEtBQUssQ0FBQyxPQUFPLEtBQUssSUFBSSxDQUFFLENBQUUsQ0FBQTtZQUV0RixPQUFPLFNBQVMsQ0FBQyxNQUFNLEdBQUcsQ0FBQyxDQUFDLENBQUMsQ0FBQyxTQUFTLENBQUUsQ0FBQyxDQUFFLENBQUMsSUFBSSxFQUFFLENBQUMsSUFBSSxDQUFDLENBQUMsQ0FBQyxDQUFDLENBQUM7U0FDN0Q7SUFDRixDQUFDO0lBWGUsc0NBQXFCLHdCQVdwQyxDQUFBO0lBRUQsU0FBZ0IsY0FBYztRQUU3QixXQUFXLEVBQUUsQ0FBQztJQUNmLENBQUM7SUFIZSwrQkFBYyxpQkFHN0IsQ0FBQTtJQUVELFNBQWdCLGdCQUFnQjtRQUUvQixPQUFPLGVBQWUsQ0FBQztJQUN4QixDQUFDO0lBSGUsaUNBQWdCLG1CQUcvQixDQUFBO0FBQ0YsQ0FBQyxFQS9FUyxnQkFBZ0IsS0FBaEIsZ0JBQWdCLFFBK0V6QiJ9

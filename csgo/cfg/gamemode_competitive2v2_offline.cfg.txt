@@ -1,0 +1,12 @@
+--- METADATA START ---
+SOURCE: D:\SteamLibrary\steamapps\common\Counter-Strike Global Offensive\game\csgo\cfg\gamemode_competitive2v2_offline.cfg
+SIZE: 132 bytes
+STATUS: Direct/Decompiled
+--- METADATA END ---
+
+// If you're in offline mode, you want bots. We should provide those for you.
+
+bot_quota											4
+
+bot_quota_mode										fill
+

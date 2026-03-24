@@ -1,0 +1,10 @@
+--- METADATA START ---
+SOURCE: D:\SteamLibrary\steamapps\common\Counter-Strike Global Offensive\game\csgo\cfg\gamemode_competitive_short.cfg
+SIZE: 91 bytes
+STATUS: Direct/Decompiled
+--- METADATA END ---
+
+// Short competitive game mode, executed after the competitive config
+
+// mp_maxrounds 16
+

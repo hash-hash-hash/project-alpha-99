@@ -1,0 +1,570 @@
+--- METADATA START ---
+SOURCE: D:\SteamLibrary\steamapps\common\Counter-Strike Global Offensive\game\csgo\backup_round06.txt
+SIZE: 4652 bytes
+STATUS: Direct/Decompiled
+--- METADATA END ---
+
+"SaveFile"
+
+{
+
+	"timestamp"		"2026-03-18 20:02:31"
+
+	"map"		"de_dust2"
+
+	"round"		"6"
+
+	"FirstHalfScore"
+
+	{
+
+		"team1"		"0"
+
+		"team2"		"6"
+
+	}
+
+	"History"
+
+	{
+
+		"NumConsecutiveCTLoses"		"7"
+
+		"LoserMostRecentTeam"		"CT"
+
+		"SpawnPointsCfg"		"-1872820702"
+
+	}
+
+	"RoundResults"
+
+	{
+
+		"round1"		"5"
+
+		"round2"		"5"
+
+		"round3"		"6"
+
+		"round4"		"5"
+
+		"round5"		"6"
+
+		"round6"		"6"
+
+		"round7"		"0"
+
+		"round8"		"0"
+
+		"round9"		"0"
+
+		"round10"		"0"
+
+		"round11"		"0"
+
+		"round12"		"0"
+
+		"round13"		"0"
+
+		"round14"		"0"
+
+		"round15"		"0"
+
+		"round16"		"0"
+
+		"round17"		"0"
+
+		"round18"		"0"
+
+		"round19"		"0"
+
+		"round20"		"0"
+
+		"round21"		"0"
+
+		"round22"		"0"
+
+		"round23"		"0"
+
+		"round24"		"0"
+
+		"round25"		"0"
+
+		"round26"		"0"
+
+		"round27"		"0"
+
+		"round28"		"0"
+
+		"round29"		"0"
+
+		"round30"		"0"
+
+	}
+
+	"PlayersAliveT"
+
+	{
+
+		"round1"		"2"
+
+		"round2"		"2"
+
+		"round3"		"3"
+
+		"round4"		"0"
+
+		"round5"		"0"
+
+		"round6"		"1"
+
+		"round7"		"63"
+
+		"round8"		"63"
+
+		"round9"		"63"
+
+		"round10"		"63"
+
+		"round11"		"63"
+
+		"round12"		"63"
+
+		"round13"		"63"
+
+		"round14"		"63"
+
+		"round15"		"63"
+
+		"round16"		"63"
+
+		"round17"		"63"
+
+		"round18"		"63"
+
+		"round19"		"63"
+
+		"round20"		"63"
+
+		"round21"		"63"
+
+		"round22"		"63"
+
+		"round23"		"63"
+
+		"round24"		"63"
+
+		"round25"		"63"
+
+		"round26"		"63"
+
+		"round27"		"63"
+
+		"round28"		"63"
+
+		"round29"		"63"
+
+		"round30"		"63"
+
+	}
+
+	"PlayersAliveCT"
+
+	{
+
+		"round1"		"0"
+
+		"round2"		"0"
+
+		"round3"		"1"
+
+		"round4"		"0"
+
+		"round5"		"1"
+
+		"round6"		"1"
+
+		"round7"		"63"
+
+		"round8"		"63"
+
+		"round9"		"63"
+
+		"round10"		"63"
+
+		"round11"		"63"
+
+		"round12"		"63"
+
+		"round13"		"63"
+
+		"round14"		"63"
+
+		"round15"		"63"
+
+		"round16"		"63"
+
+		"round17"		"63"
+
+		"round18"		"63"
+
+		"round19"		"63"
+
+		"round20"		"63"
+
+		"round21"		"63"
+
+		"round22"		"63"
+
+		"round23"		"63"
+
+		"round24"		"63"
+
+		"round25"		"63"
+
+		"round26"		"63"
+
+		"round27"		"63"
+
+		"round28"		"63"
+
+		"round29"		"63"
+
+		"round30"		"63"
+
+	}
+
+	"Timeouts"
+
+	{
+
+		"team1"		"1"
+
+		"team2"		"1"
+
+		"technical"
+
+		{
+
+			"team1"		"0"
+
+			"team2"		"0"
+
+		}
+
+	}
+
+	"PlayersOnTeam2"
+
+	{
+
+		"765609278"
+
+		{
+
+			"name"		"SkinsGiveaway"
+
+			"kills"		"4"
+
+			"assists"		"2"
+
+			"deaths"		"6"
+
+			"mvps"		"0"
+
+			"score"		"11"
+
+			"cash"		"3950"
+
+			"roundsWon"		"6"
+
+			"enemyKs"		"4"
+
+			"enemyHSs"		"2"
+
+			"enemy2Ks"		"2"
+
+			"enemy3Ks"		"0"
+
+			"enemy4Ks"		"0"
+
+			"enemy5Ks"		"0"
+
+			"enemyKAg"		"4"
+
+			"firstKs"		"2"
+
+			"clutchKs"		"0"
+
+			"kills_weapon_pistol"		"2"
+
+			"kills_weapon_sniper"		"2"
+
+			"kills_knife"		"0"
+
+			"kills_taser"		"0"
+
+			"enemyDamageDealt"		"34"
+
+			"helmet"		"0"
+
+			"MatchStats"
+
+			{
+
+				"Kills"
+
+				{
+
+					"round1"		"2"
+
+					"round5"		"2"
+
+				}
+
+				"Damage"
+
+				{
+
+					"round1"		"104"
+
+					"round3"		"5"
+
+					"round4"		"112"
+
+					"round5"		"200"
+
+					"round6"		"34"
+
+				}
+
+				"EquipmentValue"
+
+				{
+
+					"round1"		"850"
+
+					"round2"		"3450"
+
+					"round3"		"200"
+
+					"round4"		"4200"
+
+					"round5"		"2900"
+
+					"round6"		"4700"
+
+				}
+
+				"MoneySaved"
+
+				{
+
+					"round1"		"150"
+
+					"round2"		"450"
+
+					"round3"		"3700"
+
+					"round5"		"550"
+
+					"round6"		"150"
+
+				}
+
+				"KillReward"
+
+				{
+
+					"round1"		"900"
+
+					"round3"		"300"
+
+					"round4"		"1800"
+
+					"round5"		"1500"
+
+					"round6"		"900"
+
+				}
+
+				"LiveTime"
+
+				{
+
+					"round1"		"26"
+
+					"round2"		"12"
+
+					"round3"		"50"
+
+					"round4"		"28"
+
+					"round5"		"30"
+
+					"round6"		"18"
+
+				}
+
+				"Deaths"
+
+				{
+
+					"round1"		"1"
+
+					"round2"		"1"
+
+					"round3"		"1"
+
+					"round4"		"1"
+
+					"round5"		"1"
+
+					"round6"		"1"
+
+				}
+
+				"CashEarned"
+
+				{
+
+					"round1"		"4350"
+
+					"round2"		"4550"
+
+					"round3"		"6800"
+
+					"round4"		"9500"
+
+					"round5"		"10650"
+
+					"round6"		"10400"
+
+				}
+
+				"Objective"
+
+				{
+
+					"round3"		"1"
+
+				}
+
+				"UtilityDamage"
+
+				{
+
+					"round3"		"5"
+
+				}
+
+				"Assists"
+
+				{
+
+					"round4"		"1"
+
+					"round6"		"1"
+
+				}
+
+				"HeadShotKills"
+
+				{
+
+					"round5"		"2"
+
+				}
+
+				"EnemiesFlashed"
+
+				{
+
+					"round6"		"2"
+
+				}
+
+				"Totals"
+
+				{
+
+					"Kills"		"4"
+
+					"Damage"		"455"
+
+					"EquipmentValue"		"16300"
+
+					"KillReward"		"5400"
+
+					"LiveTime"		"164"
+
+					"Deaths"		"6"
+
+					"Assists"		"2"
+
+					"HeadshotKills"		"2"
+
+					"Objective"		"1"
+
+					"CashEarned"		"3500"
+
+					"UtilityDamage"		"5"
+
+					"UtilityCount"		"2"
+
+					"UtilitySuccesses"		"1"
+
+					"UtilityEnemies"		"1"
+
+					"FlashCount"		"3"
+
+					"FlashSuccesses"		"1"
+
+					"EnemiesFlashed"		"2"
+
+					"1v1Count"		"0"
+
+					"1v1Wins"		"0"
+
+					"1v2Count"		"0"
+
+					"1v2Wins"		"0"
+
+					"EntryCount"		"4"
+
+					"EntryWins"		"2"
+
+				}
+
+			}
+
+			"WeaponPurchases"
+
+			{
+
+				"DefIndex_7"		"3"
+
+				"DefIndex_17"		"1"
+
+				"DefIndex_40"		"1"
+
+				"DefIndex_43"		"3"
+
+				"DefIndex_44"		"3"
+
+				"DefIndex_45"		"4"
+
+				"DefIndex_46"		"1"
+
+				"DefIndex_50"		"2"
+
+				"DefIndex_51"		"4"
+
+			}
+
+		}
+
+	}
+
+}
+
